@@ -53,12 +53,31 @@ if (process.env.GEMINI_API_KEY_SECRET) {
   );
 }
 
+function getEnvWithGcloudPath() {
+  const env = { ...process.env };
+  if (process.platform !== 'win32') return env;
+  const localAppData = process.env.LOCALAPPDATA || '';
+  const candidates = [
+    path.join(localAppData, 'Google', 'Cloud SDK', 'google-cloud-sdk', 'bin'),
+    'C:\\Program Files (x86)\\Google\\Cloud SDK\\google-cloud-sdk\\bin',
+    'C:\\Program Files\\Google\\Cloud SDK\\google-cloud-sdk\\bin',
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'gcloud.cmd'))) {
+      env.PATH = `${dir};${env.PATH || ''}`;
+      break;
+    }
+  }
+  return env;
+}
+
 const gcloudCmd = process.platform === 'win32' ? 'gcloud.cmd' : 'gcloud';
 console.log(`Deploying ${serviceName} to Cloud Run (${region})...`);
 
 const result = spawnSync(gcloudCmd, args, {
   stdio: 'inherit',
   shell: process.platform === 'win32',
+  env: getEnvWithGcloudPath(),
 });
 
 if (result.error) {
