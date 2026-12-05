@@ -2,21 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRight,
-  CalendarClock,
+  ArrowUpRight,
   CalendarPlus,
   CreditCard,
+  Database,
   Layers,
   ScanLine,
   ShieldCheck,
-  Sparkles,
-  Wallet,
 } from 'lucide-react';
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -75,29 +72,29 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="space-y-6 animate-pulse">
-        <div className="h-8 w-48 bg-slate-200 rounded-lg" />
+        <div className="h-7 w-40 bg-slate-200/80 rounded-lg" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="h-36 bg-white border border-slate-200 rounded-2xl" />
-          <div className="h-36 bg-white border border-slate-200 rounded-2xl" />
+          <div className="h-36 bg-white border border-slate-200/80 rounded-xl" />
+          <div className="h-36 bg-white border border-slate-200/80 rounded-xl" />
         </div>
-        <div className="h-72 bg-white border border-slate-200 rounded-2xl" />
+        <div className="h-72 bg-white border border-slate-200/80 rounded-xl" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 space-y-3">
-        <div className="flex items-center gap-2 text-rose-800 font-semibold">
-          <AlertTriangle className="h-5 w-5" />
+      <div className="rounded-xl border border-rose-200 bg-white p-6 space-y-3 shadow-2xs">
+        <div className="flex items-center gap-2 text-rose-700 font-semibold text-sm">
+          <AlertTriangle className="h-4 w-4" />
           Could not load your data
         </div>
-        <p className="text-sm text-rose-700">{error}</p>
+        <p className="text-sm text-slate-600">{error}</p>
         <button
           onClick={() => void loadSnapshot()}
-          className="inline-flex items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-800"
+          className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
         >
-          Try again
+          Retry
         </button>
       </div>
     );
@@ -125,291 +122,297 @@ export default function Dashboard() {
   const nextCardDue = unpaidBills.length > 0 ? unpaidBills[0].dueDate : null;
 
   const bnplCap = profile.bnplMonthlyCap;
-  const capPct = bnplCap && bnplCap > 0 ? Math.min(100, Math.round((obligations.bnpl / bnplCap) * 100)) : 0;
+  const capPct =
+    bnplCap && bnplCap > 0 ? Math.min(100, Math.round((obligations.bnpl / bnplCap) * 100)) : 0;
   const isOverCap = bnplCap !== null && obligations.bnpl > bnplCap;
 
   return (
     <div className="space-y-6">
-      {/* Header + quick actions */}
+      {/* Header + primary actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500">
-            {formatMonthSG(currentMonth)} · As of {formatDateSG(today)} (SGT)
-          </p>
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Overview</h1>
+          <span className="text-xs font-medium text-slate-400">
+            {formatDateSG(today)}
+          </span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
             to="/add"
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-teal-700 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800 transition-colors"
           >
-            <ScanLine className="h-4 w-4" />
+            <ScanLine className="h-3.5 w-3.5" />
             Add statement
           </Link>
           <Link
             to="/guardian"
-            className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-800 hover:bg-teal-100 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
           >
-            <ShieldCheck className="h-4 w-4" />
+            <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
             Checkout Guardian
           </Link>
         </div>
       </div>
 
-      {/* Empty state banner */}
+      {/* Clean empty state */}
       {isEmpty && (
-        <div className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-slate-50 p-6 md:p-8 shadow-xs">
-          <div className="max-w-xl space-y-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-3 py-1 text-xs font-semibold text-teal-800">
-              <Sparkles className="h-3.5 w-3.5" />
-              Welcome to LaterLah
-            </div>
-            <h2 className="text-xl font-bold text-slate-900">
-              See all your BNPL plans and credit card bills in one place
-            </h2>
-            <p className="text-sm text-slate-600">
-              Start by loading realistic Singapore demo data to explore the dashboard and Checkout
-              Guardian, or paste a statement screenshot to add your own.
+        <div className="rounded-xl border border-slate-200 bg-white p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-2xs">
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold text-slate-900">No plans or bills tracked yet</h2>
+            <p className="text-xs text-slate-500">
+              Load the Singapore demo dataset or upload a statement screenshot to get started.
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
-              <button
-                onClick={() => void handleLoadDemo()}
-                disabled={loadingDemo}
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-teal-700 disabled:opacity-60"
-              >
-                <Sparkles className="h-4 w-4" />
-                {loadingDemo ? 'Loading demo data...' : 'Load demo data'}
-              </button>
-              <Link
-                to="/add"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <ScanLine className="h-4 w-4" />
-                Paste screenshot
-              </Link>
-            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              onClick={() => void handleLoadDemo()}
+              disabled={loadingDemo}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+            >
+              <Database className="h-3.5 w-3.5" />
+              {loadingDemo ? 'Loading…' : 'Load demo data'}
+            </button>
+            <Link
+              to="/add"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Add statement
+            </Link>
           </div>
         </div>
       )}
 
-      {/* Hero metrics */}
+      {/* Primary KPI row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">Owed this month</span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+            <span className="text-xs font-medium text-slate-500">Owed this month</span>
+            <span className="text-[11px] font-medium text-slate-400">
               {formatMonthSG(currentMonth)}
             </span>
           </div>
-          <div className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-2 text-3xl sm:text-[34px] font-semibold tracking-tight text-slate-900 tabular-nums">
             {formatSGD(obligations.totalIfPayFull)}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-5 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-teal-600" />
-              BNPL: <strong className="tabular-nums">{formatSGD(obligations.bnpl)}</strong>
+              <span className="h-2 w-2 rounded-full bg-teal-600" />
+              BNPL <strong className="text-slate-900 tabular-nums">{formatSGD(obligations.bnpl)}</strong>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
-              Credit cards: <strong className="tabular-nums">{formatSGD(obligations.cardFull)}</strong>
+              <span className="h-2 w-2 rounded-full bg-indigo-500" />
+              Cards <strong className="text-slate-900 tabular-nums">{formatSGD(obligations.cardFull)}</strong>
             </span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">Safe to spend today</span>
-            <Wallet className="h-4 w-4 text-teal-600" />
+            <span className="text-xs font-medium text-slate-500">Safe to spend today</span>
+            {safe.nextPaydayDate && (
+              <span className="text-[11px] font-medium text-slate-400">
+                Payday {formatDateSG(safe.nextPaydayDate)}
+              </span>
+            )}
           </div>
           {safe.amount !== null ? (
             <>
-              <div className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-teal-700 tabular-nums">
-                {formatSGD(safe.amount)}
-                <span className="text-base font-medium text-slate-400"> / day</span>
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-3xl sm:text-[34px] font-semibold tracking-tight text-teal-700 tabular-nums">
+                  {formatSGD(safe.amount)}
+                </span>
+                <span className="text-sm font-medium text-slate-400">/ day</span>
               </div>
-              <p className="mt-3 text-xs text-slate-600">
-                {safe.daysToNextPayday} {safe.daysToNextPayday === 1 ? 'day' : 'days'} until payday (
-                {formatDateSG(safe.nextPaydayDate)}) · After {formatSGD(safe.bnplDueInCycle + safe.cardsDueInCycle)}{' '}
-                in bills due this cycle
-              </p>
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>
+                  {safe.daysToNextPayday} {safe.daysToNextPayday === 1 ? 'day' : 'days'} left
+                </span>
+                <span className="tabular-nums">
+                  {formatSGD(safe.bnplDueInCycle + safe.cardsDueInCycle)} due before payday
+                </span>
+              </div>
             </>
           ) : (
-            <div className="mt-3 space-y-2">
-              <p className="text-sm text-slate-600">{safe.reason}</p>
+            <div className="mt-3 space-y-2.5">
+              <div className="text-2xl font-semibold text-slate-300 tabular-nums">—</div>
               <Link
                 to="/settings"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-800"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
               >
-                Set income &amp; payday <ArrowRight className="h-4 w-4" />
+                Set income &amp; payday in Settings <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}
         </div>
       </div>
 
-      {/* BNPL & Credit Cards summary cards */}
+      {/* BNPL & Credit Cards summary */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="rounded-lg bg-teal-50 p-2 text-teal-700">
-                  <Layers className="h-4 w-4" />
-                </div>
-                <h2 className="font-semibold text-slate-900">BNPL plans</h2>
-              </div>
-              <Link
-                to="/plans"
-                className="text-xs font-semibold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1"
-              >
-                Manage <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-teal-700" />
+              <h2 className="text-sm font-semibold text-slate-900">BNPL</h2>
             </div>
-
-            <div className="grid grid-cols-3 gap-3 pt-1">
-              <div>
-                <div className="text-xs text-slate-500">This month</div>
-                <div className="text-lg font-bold text-slate-900 tabular-nums">
-                  {formatSGD(obligations.bnpl)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Active plans</div>
-                <div className="text-lg font-bold text-slate-900 tabular-nums">
-                  {activePlans.length}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Debt-free</div>
-                <div className="text-sm font-bold text-slate-900 pt-1">
-                  {bnplDebtFree ? formatDateSG(bnplDebtFree) : 'Debt-free'}
-                </div>
-              </div>
-            </div>
-
-            {bnplCap !== null && (
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Monthly BNPL cap</span>
-                  <span
-                    className={`font-semibold tabular-nums ${
-                      isOverCap ? 'text-rose-600' : 'text-slate-700'
-                    }`}
-                  >
-                    {formatSGD(obligations.bnpl)} / {formatSGD(bnplCap)}
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      isOverCap ? 'bg-rose-500' : capPct >= 80 ? 'bg-amber-500' : 'bg-teal-600'
-                    }`}
-                    style={{ width: `${capPct}%` }}
-                  />
-                </div>
-              </div>
-            )}
+            <Link
+              to="/plans"
+              className="text-xs font-medium text-slate-500 hover:text-teal-700 inline-flex items-center gap-0.5"
+            >
+              View all <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <div className="text-[11px] text-slate-500">This month</div>
+              <div className="text-base font-semibold text-slate-900 tabular-nums mt-0.5">
+                {formatSGD(obligations.bnpl)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-slate-500">Active plans</div>
+              <div className="text-base font-semibold text-slate-900 tabular-nums mt-0.5">
+                {activePlans.length}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-slate-500">Debt-free</div>
+              <div className="text-sm font-semibold text-slate-900 mt-1">
+                {bnplDebtFree ? formatDateSG(bnplDebtFree) : 'Debt-free'}
+              </div>
+            </div>
+          </div>
+
+          {bnplCap !== null && (
+            <div className="space-y-1.5 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-slate-500">Monthly cap</span>
+                <span
+                  className={`font-semibold tabular-nums ${
+                    isOverCap ? 'text-rose-600' : 'text-slate-700'
+                  }`}
+                >
+                  {formatSGD(obligations.bnpl)} / {formatSGD(bnplCap)}
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    isOverCap ? 'bg-rose-500' : capPct >= 85 ? 'bg-amber-500' : 'bg-teal-600'
+                  }`}
+                  style={{ width: `${capPct}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs flex flex-col justify-between space-y-4">
+          <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="rounded-lg bg-indigo-50 p-2 text-indigo-700">
-                  <CreditCard className="h-4 w-4" />
-                </div>
-                <h2 className="font-semibold text-slate-900">Credit cards</h2>
+                <CreditCard className="h-4 w-4 text-indigo-600" />
+                <h2 className="text-sm font-semibold text-slate-900">Credit cards</h2>
               </div>
               <Link
                 to="/cards"
-                className="text-xs font-semibold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1"
+                className="text-xs font-medium text-slate-500 hover:text-teal-700 inline-flex items-center gap-0.5"
               >
-                Manage <ArrowRight className="h-3.5 w-3.5" />
+                View all <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-3 gap-3">
               <div>
-                <div className="text-xs text-slate-500">Balances due</div>
-                <div className="text-lg font-bold text-slate-900 tabular-nums">
+                <div className="text-[11px] text-slate-500">Balances due</div>
+                <div className="text-base font-semibold text-slate-900 tabular-nums mt-0.5">
                   {formatSGD(totalUnpaidCards)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-500">Minimum due</div>
-                <div className="text-lg font-bold text-slate-900 tabular-nums">
+                <div className="text-[11px] text-slate-500">Minimum due</div>
+                <div className="text-base font-semibold text-slate-900 tabular-nums mt-0.5">
                   {formatSGD(totalMinCards)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-500">Next due</div>
-                <div className="text-sm font-bold text-slate-900 pt-1">
+                <div className="text-[11px] text-slate-500">Next due</div>
+                <div className="text-sm font-semibold text-slate-900 mt-1">
                   {nextCardDue ? formatDateSG(nextCardDue) : 'All paid'}
                 </div>
               </div>
             </div>
-
-            {totalUnpaidCards > 0 && (
-              <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-800">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                Pay in full to avoid interest
-              </div>
-            )}
           </div>
+
+          {totalUnpaidCards > 0 && (
+            <div className="pt-2 border-t border-slate-100">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 border border-amber-200/80 px-2.5 py-1 text-[11px] font-medium text-amber-800">
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                Pay in full to avoid interest
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
       {/* 12-month stacked bar chart */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h2 className="font-semibold text-slate-900">12-month obligation forecast</h2>
-            <p className="text-xs text-slate-500">
-              Projected BNPL instalments vs credit card statements due each month
-            </p>
-          </div>
-          {bnplCap !== null && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full self-start">
-              <span className="h-0.5 w-3 bg-amber-500 inline-block" />
-              BNPL cap: {formatSGD(bnplCap)}
+      <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <h2 className="text-sm font-semibold text-slate-900">12-month forecast</h2>
+          <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-teal-600" />
+              BNPL
             </span>
-          )}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-indigo-500" />
+              Credit cards
+            </span>
+            {bnplCap !== null && bnplCap > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-amber-700 font-medium">
+                <span className="h-0.5 w-3 bg-amber-500" />
+                Cap {formatSGD(bnplCap)}
+              </span>
+            )}
+          </div>
         </div>
-        <div className="h-64 w-full">
+        <div className="h-60 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={timeline} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
+            <BarChart data={timeline} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                axisLine={false}
+                tickLine={false}
+              />
               <YAxis
-                tick={{ fontSize: 12, fill: '#64748b' }}
+                tick={{ fontSize: 11, fill: '#94a3b8' }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v: number) => `$${v}`}
               />
               <Tooltip
+                cursor={{ fill: '#f8fafc' }}
                 formatter={(value: number, name: string) => [
                   formatSGD(value),
                   name === 'bnpl' ? 'BNPL' : 'Credit cards',
                 ]}
                 contentStyle={{
-                  borderRadius: '12px',
+                  borderRadius: '10px',
                   border: '1px solid #e2e8f0',
-                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
+                  fontSize: '12px',
                 }}
               />
-              <Legend
-                formatter={(value: string) => (value === 'bnpl' ? 'BNPL' : 'Credit cards')}
-                iconType="circle"
-              />
-              <Bar dataKey="bnpl" stackId="a" fill="#0d9488" radius={[0, 0, 4, 4]} />
-              <Bar dataKey="card" stackId="a" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="bnpl" stackId="a" fill="#0d9488" radius={[0, 0, 3, 3]} maxBarSize={36} />
+              <Bar dataKey="card" stackId="a" fill="#6366f1" radius={[3, 3, 0, 0]} maxBarSize={36} />
               {bnplCap !== null && bnplCap > 0 && (
                 <ReferenceLine
                   y={bnplCap}
                   stroke="#f59e0b"
                   strokeDasharray="4 4"
-                  strokeWidth={2}
+                  strokeWidth={1.5}
                 />
               )}
             </BarChart>
@@ -418,21 +421,16 @@ export default function Dashboard() {
       </div>
 
       {/* Due this week */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5 text-teal-600" />
-            <h2 className="font-semibold text-slate-900">Due in the next 7 days</h2>
-          </div>
-          <span className="text-xs text-slate-500">
-            {dueSoon.length} {dueSoon.length === 1 ? 'payment' : 'payments'}
+      <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold text-slate-900">Due this week</h2>
+          <span className="text-xs text-slate-400">
+            {dueSoon.length} {dueSoon.length === 1 ? 'item' : 'items'}
           </span>
         </div>
 
         {dueSoon.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            Nothing due in the next 7 days. You’re clear for the week!
-          </p>
+          <p className="text-xs text-slate-500 py-2">No payments due in the next 7 days.</p>
         ) : (
           <div className="divide-y divide-slate-100">
             {dueSoon.map((item) => (
@@ -443,25 +441,27 @@ export default function Dashboard() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-block h-2 w-2 rounded-full ${
+                      className={`h-2 w-2 rounded-full shrink-0 ${
                         item.kind === 'bnpl' ? 'bg-teal-600' : 'bg-indigo-500'
                       }`}
                     />
-                    <span className="font-medium text-slate-900 truncate">{item.title}</span>
+                    <span className="text-sm font-medium text-slate-900 truncate">
+                      {item.title}
+                    </span>
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">{item.subtitle}</div>
+                  <div className="text-xs text-slate-500 mt-0.5 pl-4">{item.subtitle}</div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <div className="font-semibold text-slate-900 tabular-nums">
+                    <div className="text-sm font-semibold text-slate-900 tabular-nums">
                       {formatSGD(item.amount)}
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-[11px] text-slate-500">
                       {item.daysUntil === 0
-                        ? 'Due today'
+                        ? 'Today'
                         : item.daysUntil === 1
                           ? 'Tomorrow'
-                          : `In ${item.daysUntil} days · ${formatDateSG(item.dueDate)}`}
+                          : `${formatDateSG(item.dueDate)} · ${item.daysUntil}d`}
                     </div>
                   </div>
                   <a
@@ -472,8 +472,8 @@ export default function Dashboard() {
                     })}
                     target="_blank"
                     rel="noreferrer"
-                    title="Add reminder to Google Calendar (2 days before due)"
-                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200"
+                    title="Add reminder to Google Calendar"
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:bg-slate-50 hover:text-teal-700 hover:border-slate-300 transition-colors"
                   >
                     <CalendarPlus className="h-4 w-4" />
                   </a>

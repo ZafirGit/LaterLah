@@ -23,60 +23,85 @@ const navItems = [
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
+function BrandMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const cls = size === 'sm' ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-lg';
+  return (
+    <div
+      className={`${cls} bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-2xs`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4">
+        <path d="M6 5v14h12" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="16.5" cy="8.5" r="2.5" fill="currentColor" stroke="none" />
+      </svg>
+    </div>
+  );
+}
+
 export default function App() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#f7f8fa] text-slate-900 flex flex-col md:flex-row">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200 bg-white">
-        <div className="flex items-center gap-2.5 px-6 h-16 border-b border-slate-100">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white font-bold text-lg shadow-xs">
-            L
+      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200/80 bg-white">
+        <div className="flex items-center justify-between px-5 h-16 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <BrandMark />
+            <span className="font-semibold text-[15px] tracking-tight text-slate-900">
+              LaterLah
+            </span>
           </div>
-          <div>
-            <div className="font-bold text-slate-900 leading-tight">LaterLah</div>
-            <div className="text-xs text-slate-500">BNPL &amp; Card Tracker</div>
-          </div>
+          <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+            SGD
+          </span>
         </div>
-        <nav className="flex-1 px-3 py-4 space-y-1">
+
+        <nav className="flex-1 px-3 py-4 space-y-0.5">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                `flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors ${
                   isActive
-                    ? 'bg-teal-50 text-teal-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-teal-50/90 text-teal-800'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
                 }`
               }
             >
-              <Icon className="h-5 w-5 shrink-0" />
-              {label}
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`h-[18px] w-[18px] shrink-0 ${
+                      isActive ? 'text-teal-700' : 'text-slate-400'
+                    }`}
+                  />
+                  <span>{label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
-        <div className="p-4 border-t border-slate-100 text-xs text-slate-500">
+
+        <div className="px-5 py-4 border-t border-slate-100 text-[11px] leading-relaxed text-slate-400">
           LaterLah shows numbers, not financial advice.
         </div>
       </aside>
 
       {/* Mobile header */}
-      <header className="md:hidden sticky top-0 z-20 flex items-center justify-between bg-white/95 backdrop-blur border-b border-slate-200 px-4 h-14">
+      <header className="md:hidden sticky top-0 z-20 flex items-center justify-between bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-4 h-13">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white font-bold">
-            L
-          </div>
-          <span className="font-bold text-slate-900">LaterLah</span>
+          <BrandMark size="sm" />
+          <span className="font-semibold text-[15px] tracking-tight text-slate-900">LaterLah</span>
         </div>
-        <span className="text-xs font-medium text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">
+        <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
           SGD
         </span>
       </header>
 
       {/* Main content */}
-      <div className="flex-1 md:pl-64 flex flex-col min-h-screen">
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 md:px-8 md:py-8 pb-24 md:pb-10">
+      <div className="flex-1 md:pl-60 flex flex-col min-h-screen">
+        <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 md:px-10 md:py-8 pb-24 md:pb-12">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/add" element={<AddStatement />} />
@@ -86,25 +111,25 @@ export default function App() {
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>
-        <footer className="text-center py-4 pb-20 md:pb-4 text-xs text-slate-400 border-t border-slate-200/70">
+        <footer className="md:hidden text-center py-4 pb-20 text-[11px] text-slate-400 border-t border-slate-200/60">
           LaterLah shows numbers, not financial advice.
         </footer>
       </div>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 grid grid-cols-6 h-16 px-1">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur-sm border-t border-slate-200/90 grid grid-cols-6 h-16 px-1">
         {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                isActive ? 'text-teal-700' : 'text-slate-500'
+              `flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors ${
+                isActive ? 'text-teal-700' : 'text-slate-400'
               }`
             }
           >
-            <Icon className="h-5 w-5" />
+            <Icon className="h-[19px] w-[19px]" />
             <span className="truncate">{label}</span>
           </NavLink>
         ))}

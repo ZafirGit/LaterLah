@@ -2,19 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   AlertTriangle,
-  ClipboardPaste,
   ExternalLink,
   Image as ImageIcon,
   Loader2,
+  MessageSquare,
   Mic,
   MicOff,
   Monitor,
   MonitorOff,
   PhoneOff,
-  Radio,
   Send,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { GUARDIAN_SUGGESTED_QUESTIONS } from '../../shared/guardianTools';
@@ -49,7 +47,7 @@ export default function Guardian() {
   );
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
-  // --- Live Mode State ---
+  // Live mode state
   const liveClientRef = useRef<LiveGuardianClient | null>(null);
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const [liveStatus, setLiveStatus] = useState<'disconnected' | 'connecting' | 'connected'>(
@@ -63,7 +61,7 @@ export default function Guardian() {
   >([]);
   const [liveToolCards, setLiveToolCards] = useState<GuardianToolExecution[]>([]);
 
-  // --- Text Mode State ---
+  // Text mode state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [question, setQuestion] = useState('');
   const [checkoutFile, setCheckoutFile] = useState<File | null>(state?.checkoutFile ?? null);
@@ -75,14 +73,12 @@ export default function Guardian() {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Cleanup Live session on unmount
   useEffect(() => {
     return () => {
       liveClientRef.current?.disconnect();
     };
   }, []);
 
-  // Attach shared tab stream to preview video
   useEffect(() => {
     if (previewVideoRef.current) {
       previewVideoRef.current.srcObject = screenStream;
@@ -99,7 +95,6 @@ export default function Guardian() {
     return () => URL.revokeObjectURL(url);
   }, [checkoutFile]);
 
-  // Support Ctrl+V / Cmd+V checkout screenshot paste anywhere on Guardian page
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
@@ -155,7 +150,7 @@ export default function Guardian() {
     try {
       await client.connect({ proactive: proactivePreview });
     } catch {
-      // onError already triggered friendly fallback to Text mode
+      // onError triggers automatic fallback to Text mode
     }
   };
 
@@ -219,7 +214,9 @@ export default function Guardian() {
         },
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout Guardian could not answer right now.');
+      setError(
+        err instanceof Error ? err.message : 'Checkout Guardian could not answer right now.'
+      );
     } finally {
       setAsking(false);
     }
@@ -241,75 +238,52 @@ export default function Guardian() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Checkout Guardian</h1>
-          <p className="text-sm text-slate-500">
-            Ask “what happens if I buy this?” before tapping checkout. Every number is computed by{' '}
-            <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">calc.ts</code>.
-          </p>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Checkout Guardian
+          </h1>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setMode('live')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                mode === 'live' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Mic className="h-3.5 w-3.5" />
+              Live
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (liveStatus !== 'disconnected') handleStopLive();
+                setMode('text');
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                mode === 'text' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              Text
+            </button>
+          </div>
         </div>
 
         <a
           href="/demo/mock-checkout.html"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors self-start sm:self-auto"
         >
-          Open Mock Checkout ($99.90)
-          <ExternalLink className="h-3.5 w-3.5" />
+          Mock checkout ($99.90)
+          <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
         </a>
       </div>
 
-      {/* Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-          <button
-            type="button"
-            onClick={() => setMode('live')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
-              mode === 'live' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Radio className="h-4 w-4" />
-            Live Voice + Tab (Desktop Chrome)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (liveStatus !== 'disconnected') handleStopLive();
-              setMode('text');
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
-              mode === 'text' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            Text + Screenshot Mode
-          </button>
-        </div>
-
-        {mode === 'live' && liveStatus === 'disconnected' && (
-          <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={proactivePreview}
-              onChange={(e) => setProactivePreview(e.target.checked)}
-              className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-            />
-            <span>
-              Speak up when I reach checkout{' '}
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                Preview
-              </span>
-            </span>
-          </label>
-        )}
-      </div>
-
       {fallbackNotice && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-start justify-between gap-3">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{fallbackNotice}</span>
           </div>
           <button onClick={() => setFallbackNotice(null)} className="text-amber-700">
@@ -319,57 +293,65 @@ export default function Guardian() {
       )}
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* LIVE VOICE + TAB SHARE MODE */}
+      {/* LIVE VOICE + TAB SHARE */}
       {mode === 'live' && (
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+        <div className="space-y-4">
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3.5">
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+                  className={`relative flex h-11 w-11 items-center justify-center rounded-xl shrink-0 ${
                     liveStatus === 'connected'
-                      ? 'bg-emerald-100 text-emerald-700'
+                      ? 'bg-teal-700 text-white'
                       : liveStatus === 'connecting'
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-teal-50 text-teal-700'
+                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                        : 'bg-slate-100 text-slate-700'
                   }`}
                 >
+                  {liveStatus === 'connected' && (
+                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white" />
+                    </span>
+                  )}
                   {liveStatus === 'connecting' ? (
-                    <Loader2 className="h-6 w-6 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
-                    <Mic className="h-6 w-6" />
+                    <Mic className="h-5 w-5" />
                   )}
                 </div>
                 <div>
-                  <div className="font-bold text-slate-900">
+                  <div className="text-sm font-semibold text-slate-900">
                     {liveStatus === 'connected'
-                      ? 'Checkout Guardian is listening'
+                      ? 'Listening live'
                       : liveStatus === 'connecting'
-                        ? 'Connecting to Gemini 4 Live...'
-                        : 'Start real-time voice Checkout Guardian'}
+                        ? 'Connecting…'
+                        : 'Voice + checkout tab assistant'}
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <div className="text-xs text-slate-500 mt-0.5">
                     {liveStatus === 'connected'
-                      ? 'Speak naturally or share your checkout tab so Guardian can read prices directly.'
-                      : 'Uses a single-use ephemeral token — your API key never touches the browser.'}
-                  </p>
+                      ? screenStream
+                        ? 'Mic active · Reading shared checkout tab'
+                        : 'Mic active · Share a checkout tab to inspect prices'
+                      : 'Speak and share your checkout tab on desktop Chrome'}
+                  </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {liveStatus === 'disconnected' ? (
                   <button
                     type="button"
                     onClick={() => void handleStartLive()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-teal-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 transition-colors"
                   >
-                    <Sparkles className="h-4 w-4" />
+                    <Mic className="h-3.5 w-3.5" />
                     Start Guardian
                   </button>
                 ) : (
@@ -378,38 +360,38 @@ export default function Guardian() {
                       type="button"
                       onClick={handleToggleMute}
                       disabled={liveStatus !== 'connected'}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                         micMuted
                           ? 'border-amber-300 bg-amber-50 text-amber-800'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                       }`}
                     >
-                      {micMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                      {micMuted ? 'Unmute mic' : 'Mute mic'}
+                      {micMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                      {micMuted ? 'Unmute' : 'Mute'}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleToggleShareTab()}
                       disabled={liveStatus !== 'connected'}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                         screenStream
                           ? 'border-teal-300 bg-teal-50 text-teal-800'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       {screenStream ? (
-                        <MonitorOff className="h-4 w-4" />
+                        <MonitorOff className="h-3.5 w-3.5" />
                       ) : (
-                        <Monitor className="h-4 w-4" />
+                        <Monitor className="h-3.5 w-3.5" />
                       )}
                       {screenStream ? 'Stop sharing' : 'Share checkout tab'}
                     </button>
                     <button
                       type="button"
                       onClick={handleStopLive}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition-colors"
                     >
-                      <PhoneOff className="h-4 w-4" />
+                      <PhoneOff className="h-3.5 w-3.5" />
                       End
                     </button>
                   </>
@@ -417,18 +399,35 @@ export default function Guardian() {
               </div>
             </div>
 
+            {liveStatus === 'disconnected' && (
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+                <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={proactivePreview}
+                    onChange={(e) => setProactivePreview(e.target.checked)}
+                    className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                  />
+                  <span>Speak up when I reach checkout</span>
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                    Preview
+                  </span>
+                </label>
+              </div>
+            )}
+
             {/* Shared checkout tab preview */}
             {screenStream && (
-              <div className="rounded-xl border border-teal-200 bg-slate-900 p-3 space-y-2">
-                <div className="flex items-center justify-between text-xs text-teal-200">
-                  <span className="inline-flex items-center gap-1.5 font-medium">
+              <div className="rounded-lg border border-slate-200 bg-slate-950 overflow-hidden">
+                <div className="flex items-center justify-between px-3 py-2 bg-slate-900 text-xs text-slate-200">
+                  <span className="inline-flex items-center gap-2 font-medium">
                     <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                    Sharing checkout tab (1 fps JPEG)
+                    Shared checkout tab
                   </span>
                   <button
                     type="button"
                     onClick={() => liveClientRef.current?.stopTabShare()}
-                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
+                    className="text-[11px] font-semibold text-slate-300 hover:text-white"
                   >
                     Stop sharing
                   </button>
@@ -438,47 +437,52 @@ export default function Guardian() {
                   autoPlay
                   muted
                   playsInline
-                  className="max-h-48 w-full object-contain rounded-lg bg-black"
+                  className="max-h-56 w-full object-contain bg-black"
                 />
               </div>
             )}
 
-            {/* Live Result Cards (rendered immediately on tool calls) */}
-            {liveToolCards.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Verified calculations from calc.ts
-                </div>
-                <div className="space-y-2">
-                  {liveToolCards.map((tr, idx) => (
-                    <GuardianResultCard key={idx} item={tr} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Live Transcript */}
-            {liveTranscript.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-slate-100">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Live transcript
-                </div>
-                <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
-                  {liveTranscript.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className={`text-sm rounded-xl px-3.5 py-2 ${
-                        entry.speaker === 'You'
-                          ? 'bg-teal-50 text-teal-950 ml-8'
-                          : 'bg-slate-100 text-slate-900 mr-8'
-                      }`}
-                    >
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                        {entry.speaker}
-                      </span>
-                      {entry.text}
+            {/* Live verified cards + transcript */}
+            {(liveToolCards.length > 0 || liveTranscript.length > 0) && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+                <div className="space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Calculations
+                  </div>
+                  {liveToolCards.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-slate-200 p-4 text-xs text-slate-400">
+                      Numbers appear here when Guardian runs a check.
                     </div>
-                  ))}
+                  ) : (
+                    <div className="space-y-2.5">
+                      {liveToolCards.map((tr, idx) => (
+                        <GuardianResultCard key={idx} item={tr} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Transcript
+                  </div>
+                  <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                    {liveTranscript.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className={`text-xs leading-relaxed rounded-lg px-3.5 py-2.5 ${
+                          entry.speaker === 'You'
+                            ? 'bg-teal-50/80 text-teal-950 ml-6'
+                            : 'bg-slate-50 border border-slate-200/70 text-slate-800 mr-6'
+                        }`}
+                      >
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">
+                          {entry.speaker}
+                        </span>
+                        {entry.text}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -488,15 +492,16 @@ export default function Guardian() {
 
       {/* TEXT + SCREENSHOT MODE */}
       {mode === 'text' && (
-        <div className="space-y-5">
-          {/* Checkout Screenshot Attachment Bar */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+        <div className="space-y-4">
+          {/* Compact attachment strip */}
+          <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-3 shadow-2xs space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                <ImageIcon className="h-4 w-4 text-teal-600" />
-                Checkout screenshot (optional)
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                <ImageIcon className="h-4 w-4 text-slate-400" />
+                <span>Checkout screenshot</span>
+                <span className="hidden sm:inline text-slate-400">· Paste Ctrl+V / Cmd+V</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -511,13 +516,10 @@ export default function Guardian() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  {checkoutFile ? 'Change screenshot' : 'Attach screenshot'}
+                  {checkoutFile ? 'Replace' : 'Attach'}
                 </button>
-                <span className="hidden sm:inline-flex items-center gap-1 text-xs text-slate-400">
-                  <ClipboardPaste className="h-3.5 w-3.5" /> or Ctrl+V / Cmd+V
-                </span>
               </div>
             </div>
 
@@ -526,7 +528,7 @@ export default function Guardian() {
                 <img
                   src={checkoutPreview}
                   alt="Checkout preview"
-                  className="max-h-40 rounded-xl border border-slate-200 object-contain bg-slate-50"
+                  className="max-h-36 rounded-lg border border-slate-200 object-contain bg-slate-50"
                 />
                 <button
                   type="button"
@@ -534,66 +536,61 @@ export default function Guardian() {
                     setCheckoutFile(null);
                     setCheckoutSummary(null);
                   }}
-                  className="absolute -top-2 -right-2 rounded-full bg-slate-800 text-white p-1 hover:bg-rose-600"
+                  className="absolute -top-2 -right-2 rounded-full bg-slate-900 text-white p-1 hover:bg-rose-600"
                   title="Remove screenshot"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3 w-3" />
                 </button>
               </div>
             )}
 
             {!checkoutPreview && checkoutSummary && (
-              <div className="flex items-center justify-between rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs text-teal-900">
+              <div className="flex items-center justify-between rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700">
                 <span>
-                  Checkout item loaded: <strong>{checkoutSummary.itemSummary}</strong> (
+                  Loaded: <strong>{checkoutSummary.itemSummary}</strong> (
                   {formatSGD(checkoutSummary.price)})
                 </span>
                 <button
                   type="button"
                   onClick={() => setCheckoutSummary(null)}
-                  className="text-teal-700 hover:text-rose-600"
+                  className="text-slate-400 hover:text-rose-600"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
           </div>
 
-          {/* Conversation + Result Cards */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4 min-h-[260px] flex flex-col justify-between">
+          {/* Chat surface */}
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4 min-h-[280px] flex flex-col justify-between">
             <div className="space-y-4">
               {turns.length === 0 ? (
-                <div className="py-8 text-center space-y-2">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
-                    <ShieldCheck className="h-6 w-6" />
+                <div className="py-10 text-center space-y-1.5">
+                  <ShieldCheck className="h-6 w-6 text-teal-700 mx-auto" />
+                  <div className="text-sm font-semibold text-slate-800">
+                    Check the numbers before checkout
                   </div>
-                  <div className="font-semibold text-slate-800">
-                    Ask before you tap “Pay Later”
-                  </div>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Paste a screenshot of any checkout page (like the $99.90 mock earbuds) or tap a
-                    question chip below.
+                  <p className="text-xs text-slate-400">
+                    Paste a checkout screenshot or tap a question below.
                   </p>
                 </div>
               ) : (
                 turns.map((turn) => (
                   <div
                     key={turn.id}
-                    className={`space-y-2 ${turn.role === 'user' ? 'flex flex-col items-end' : ''}`}
+                    className={`space-y-2.5 ${turn.role === 'user' ? 'flex flex-col items-end' : ''}`}
                   >
                     <div
-                      className={`rounded-2xl px-4 py-3 text-sm max-w-2xl ${
+                      className={`rounded-xl px-4 py-2.5 text-sm max-w-2xl leading-relaxed ${
                         turn.role === 'user'
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-slate-100 text-slate-900'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100/90 text-slate-900'
                       }`}
                     >
                       {turn.hadImage && (
-                        <div className="text-[11px] opacity-85 mb-1">
-                          With attached checkout screenshot
-                        </div>
+                        <div className="text-[11px] opacity-70 mb-1">Checkout image attached</div>
                       )}
-                      <p className="whitespace-pre-wrap leading-relaxed">{turn.text}</p>
+                      <p className="whitespace-pre-wrap">{turn.text}</p>
                     </div>
 
                     {turn.toolResults && turn.toolResults.length > 0 && (
@@ -608,9 +605,9 @@ export default function Guardian() {
               )}
 
               {asking && (
-                <div className="inline-flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-2.5 text-sm text-slate-600">
-                  <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
-                  Running calculations with calc.ts...
+                <div className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3.5 py-2 text-xs text-slate-600">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-700" />
+                  Calculating…
                 </div>
               )}
             </div>
@@ -625,15 +622,15 @@ export default function Guardian() {
               <input
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="e.g. What's my monthly total if I buy $99.90 earbuds in 3 instalments?"
-                className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
+                placeholder="Ask about a purchase (e.g. $99.90 earbuds in 3 instalments)…"
+                className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={asking || !question.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50 transition-colors"
               >
-                <Send className="h-4 w-4" />
+                <Send className="h-3.5 w-3.5" />
                 Ask
               </button>
             </form>
@@ -641,24 +638,19 @@ export default function Guardian() {
         </div>
       )}
 
-      {/* Suggested Question Chips (work in both Live and Text mode!) */}
-      <div className="space-y-2">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Suggested questions
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {GUARDIAN_SUGGESTED_QUESTIONS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              disabled={asking}
-              onClick={() => handleChipClick(chip)}
-              className="rounded-full border border-teal-200 bg-white px-3.5 py-1.5 text-xs font-medium text-teal-900 shadow-2xs hover:bg-teal-50 transition-colors disabled:opacity-50"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
+      {/* Quick question chips */}
+      <div className="flex flex-wrap gap-2">
+        {GUARDIAN_SUGGESTED_QUESTIONS.map((chip) => (
+          <button
+            key={chip}
+            type="button"
+            disabled={asking}
+            onClick={() => handleChipClick(chip)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-teal-300 hover:bg-teal-50/60 hover:text-teal-900 transition-colors disabled:opacity-50"
+          >
+            {chip}
+          </button>
+        ))}
       </div>
     </div>
   );

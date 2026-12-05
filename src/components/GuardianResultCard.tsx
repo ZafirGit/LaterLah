@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   Clock,
@@ -16,7 +17,7 @@ export default function GuardianResultCard({ item }: { item: GuardianToolExecuti
 
   if (typeof result.error === 'string') {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
         {result.error}
       </div>
     );
@@ -32,23 +33,32 @@ export default function GuardianResultCard({ item }: { item: GuardianToolExecuti
       const apr = typeof result.aprPercent === 'number' ? result.aprPercent : null;
 
       return (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900 uppercase tracking-wider">
-            <CreditCard className="h-4 w-4 text-indigo-600" />
-            Credit card simulation · calc.ts
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+              <CreditCard className="h-3.5 w-3.5 text-indigo-600" />
+              Credit card impact
+            </span>
+            <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 tabular-nums">
+              +{formatSGD(added)}
+            </span>
           </div>
-          <div className="text-sm font-semibold text-slate-900 tabular-nums">
-            Unpaid cards: {formatSGD(existing)} → {formatSGD(nextEst)}{' '}
-            <span className="text-indigo-700">(+{formatSGD(added)})</span>
+
+          <div className="flex items-baseline gap-2.5 text-lg font-semibold text-slate-900 tabular-nums">
+            <span className="text-slate-400 font-medium text-base">{formatSGD(existing)}</span>
+            <ArrowRight className="h-4 w-4 text-slate-400 shrink-0 self-center" />
+            <span>{formatSGD(nextEst)}</span>
+            <span className="text-xs font-normal text-slate-500">est. balance</span>
           </div>
+
           {interest !== null ? (
-            <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 inline-block">
-              Est. 1-month interest if paying minimum only ({apr}% APR):{' '}
-              <strong>{formatSGD(interest)}</strong> (estimate)
+            <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-1.5">
+              Est. 1-month interest if paying minimum ({apr}% APR):{' '}
+              <strong className="tabular-nums">{formatSGD(interest)}</strong>
             </div>
           ) : (
-            <div className="text-xs text-slate-600">
-              Pay in full to avoid interest (APR not set on your card).
+            <div className="text-xs text-slate-500">
+              Pay in full to avoid interest · Add APR on Cards for interest estimates
             </div>
           )}
         </div>
@@ -65,38 +75,43 @@ export default function GuardianResultCard({ item }: { item: GuardianToolExecuti
     const cap = typeof result.bnplMonthlyCap === 'number' ? result.bnplMonthlyCap : null;
 
     return (
-      <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-4 space-y-2">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-teal-900 uppercase tracking-wider">
-            <Layers className="h-4 w-4 text-teal-600" />
-            BNPL simulation · calc.ts
-          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <Layers className="h-3.5 w-3.5 text-teal-700" />
+            BNPL projection
+          </span>
           {cap !== null && (
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                 overCapBy > 0
-                  ? 'bg-rose-100 text-rose-800'
-                  : 'bg-emerald-100 text-emerald-800'
+                  ? 'bg-rose-50 text-rose-700 border border-rose-200/70'
+                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
               }`}
             >
               {overCapBy > 0
-                ? `Over ${formatSGD(cap)} cap by ${formatSGD(overCapBy)}`
-                : `Within ${formatSGD(cap)} cap`}
+                ? `Over cap by ${formatSGD(overCapBy)}`
+                : `Under ${formatSGD(cap)} cap`}
             </span>
           )}
         </div>
-        <div className="text-sm font-bold text-slate-900 tabular-nums">
-          Monthly BNPL: {formatSGD(curr)} → {formatSGD(next)}{' '}
-          <span className="font-semibold text-teal-700">
-            (+{formatSGD(instAmt)}/mo for {monthsAffected}{' '}
-            {monthsAffected === 1 ? 'month' : 'months'})
+
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
+          <span className="text-base font-medium text-slate-400">{formatSGD(curr)}</span>
+          <ArrowRight className="h-4 w-4 text-slate-400 shrink-0 self-center" />
+          <span className="text-xl font-bold tracking-tight text-slate-900">{formatSGD(next)}</span>
+          <span className="text-xs font-medium text-teal-700">
+            +{formatSGD(instAmt)}/mo for {monthsAffected}{' '}
+            {monthsAffected === 1 ? 'month' : 'months'}
           </span>
         </div>
-        <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-slate-100 text-xs text-slate-500">
           <span>
             Debt-free:{' '}
-            <strong>{oldDf ? formatDateSG(oldDf) : 'Now'}</strong> →{' '}
-            <strong>{newDf ? formatDateSG(newDf) : 'Now'}</strong>
+            <strong className="text-slate-700">{oldDf ? formatDateSG(oldDf) : 'Now'}</strong>
+            {' → '}
+            <strong className="text-slate-900">{newDf ? formatDateSG(newDf) : 'Now'}</strong>
           </span>
         </div>
       </div>
@@ -115,33 +130,38 @@ export default function GuardianResultCard({ item }: { item: GuardianToolExecuti
     }>;
 
     return (
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 uppercase tracking-wider">
-          <Scale className="h-4 w-4 text-teal-600" />
-          Option comparison · calc.ts
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+          <Scale className="h-3.5 w-3.5 text-teal-700" />
+          Option comparison
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {opts.map((o, idx) => (
             <div
               key={idx}
-              className="rounded-lg border border-slate-200 bg-white p-3 space-y-1"
+              className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-3 space-y-1"
             >
-              <div className="font-semibold text-sm text-slate-900">{o.label}</div>
-              <div className="text-sm font-bold text-teal-700 tabular-nums">
-                {formatSGD(o.instalmentAmount)}/mo × {o.instalments}
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-xs text-slate-800">{o.label}</span>
+                {o.fee > 0 ? (
+                  <span className="text-[11px] text-amber-700 font-medium">
+                    Fee {formatSGD(o.fee)}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-slate-400">No fee shown</span>
+                )}
               </div>
-              {typeof o.newMonthly === 'number' && (
-                <div className="text-xs text-slate-600 tabular-nums">
-                  New monthly total: <strong>{formatSGD(o.newMonthly)}</strong>
-                </div>
-              )}
-              {o.newDebtFreeDate && (
-                <div className="text-xs text-slate-500">
-                  Debt-free: {formatDateSG(o.newDebtFreeDate)}
-                </div>
-              )}
-              <div className="text-[11px] text-slate-400">
-                Fee shown: {formatSGD(o.fee)}
+              <div className="text-base font-bold text-slate-900 tabular-nums">
+                {formatSGD(o.instalmentAmount)}
+                <span className="text-xs font-normal text-slate-500"> / mo × {o.instalments}</span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-1 pt-1 text-[11px] text-slate-500 tabular-nums">
+                {typeof o.newMonthly === 'number' && (
+                  <span>
+                    Total <strong className="text-slate-700">{formatSGD(o.newMonthly)}/mo</strong>
+                  </span>
+                )}
+                {o.newDebtFreeDate && <span>Ends {formatDateSG(o.newDebtFreeDate)}</span>}
               </div>
             </div>
           ))}
@@ -163,27 +183,32 @@ export default function GuardianResultCard({ item }: { item: GuardianToolExecuti
     } | null;
 
     return (
-      <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4 space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-teal-900 uppercase tracking-wider">
-          <Clock className="h-4 w-4 text-teal-600" />
-          Wait until a plan ends · calc.ts
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2.5">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+          <Clock className="h-3.5 w-3.5 text-teal-700" />
+          Timing comparison
         </div>
         {plan && waitMonth ? (
           <>
-            <div className="text-sm font-semibold text-slate-900 tabular-nums">
-              Buy now: {formatSGD(buyNow)}/mo · Wait until {formatMonthSG(waitMonth)}:{' '}
-              <span className="text-teal-700">{formatSGD(afterWait)}/mo</span>
+            <div className="grid grid-cols-2 gap-3 tabular-nums">
+              <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5">
+                <div className="text-[11px] text-slate-500">Buy now</div>
+                <div className="text-base font-bold text-slate-900">{formatSGD(buyNow)}/mo</div>
+              </div>
+              <div className="rounded-lg bg-teal-50/70 border border-teal-200/80 p-2.5">
+                <div className="text-[11px] text-teal-800">Wait till {formatMonthSG(waitMonth)}</div>
+                <div className="text-base font-bold text-teal-800">{formatSGD(afterWait)}/mo</div>
+              </div>
             </div>
-            <div className="text-xs text-slate-600">
-              {plan.merchant} ({plan.provider}, {formatSGD(plan.instalmentAmount)}/mo) finishes on{' '}
-              <strong>{formatDateSG(plan.lastPaymentDate)}</strong> — waiting lowers monthly peak by{' '}
-              <strong>{formatSGD(savings)}/mo</strong>.
+            <div className="text-xs text-slate-500">
+              {plan.merchant} ({formatSGD(plan.instalmentAmount)}/mo) ends{' '}
+              <strong className="text-slate-700">{formatDateSG(plan.lastPaymentDate)}</strong> ·
+              Peak drops by <strong className="text-slate-900">{formatSGD(savings)}/mo</strong>
             </div>
           </>
         ) : (
           <div className="text-xs text-slate-600">
-            You have no active BNPL plans ending soon. Monthly total if buying now:{' '}
-            <strong>{formatSGD(buyNow)}</strong>.
+            No active BNPL plans ending soon · Buy now: <strong>{formatSGD(buyNow)}/mo</strong>
           </div>
         )}
       </div>
@@ -198,68 +223,68 @@ export default function GuardianResultCard({ item }: { item: GuardianToolExecuti
 
     return (
       <div
-        className={`rounded-xl border p-4 space-y-1.5 ${
-          clash ? 'border-amber-200 bg-amber-50/70' : 'border-emerald-200 bg-emerald-50/60'
+        className={`rounded-xl border p-3.5 flex items-start gap-2.5 ${
+          clash
+            ? 'border-amber-200 bg-amber-50/60 text-amber-950'
+            : 'border-emerald-200 bg-emerald-50/60 text-emerald-950'
         }`}
       >
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-800">
-          {clash ? (
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          )}
-          Payday check · calc.ts
-        </div>
-        {!nextPayday ? (
-          <div className="text-xs text-slate-600">
-            Payday isn’t set yet — add your payday in Settings to check payday clashes.
-          </div>
-        ) : clash ? (
-          <div className="text-sm font-semibold text-amber-900">
-            1st charge ({formatDateSG(firstDue)}) lands{' '}
-            <strong>
-              {daysShort} {daysShort === 1 ? 'day' : 'days'} before
-            </strong>{' '}
-            next payday ({formatDateSG(nextPayday)}).
-          </div>
+        {clash ? (
+          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
         ) : (
-          <div className="text-sm font-semibold text-emerald-900">
-            1st charge ({formatDateSG(firstDue)}) is on or after payday ({formatDateSG(nextPayday)}).
-          </div>
+          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
         )}
+        <div className="text-xs leading-relaxed">
+          {!nextPayday ? (
+            <span>Set your payday in Settings to check payday timing.</span>
+          ) : clash ? (
+            <span>
+              First charge (<strong>{formatDateSG(firstDue)}</strong>) lands{' '}
+              <strong>
+                {daysShort} {daysShort === 1 ? 'day' : 'days'} before
+              </strong>{' '}
+              payday ({formatDateSG(nextPayday)}).
+            </span>
+          ) : (
+            <span>
+              First charge (<strong>{formatDateSG(firstDue)}</strong>) falls on or after payday (
+              {formatDateSG(nextPayday)}).
+            </span>
+          )}
+        </div>
       </div>
     );
   }
 
   if (tool === 'getFinancialSnapshot') {
     return (
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 uppercase tracking-wider">
-          <Calendar className="h-4 w-4 text-teal-600" />
-          Saved snapshot · calc.ts
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2.5">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+          <Calendar className="h-3.5 w-3.5 text-teal-700" />
+          Current snapshot
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div>
             <div className="text-slate-500">BNPL / mo</div>
-            <div className="font-bold text-slate-900 tabular-nums">
+            <div className="font-semibold text-slate-900 tabular-nums mt-0.5">
               {formatSGD(Number(result.monthlyBnpl ?? 0))}
             </div>
           </div>
           <div>
             <div className="text-slate-500">Cards due</div>
-            <div className="font-bold text-slate-900 tabular-nums">
+            <div className="font-semibold text-slate-900 tabular-nums mt-0.5">
               {formatSGD(Number(result.cardFullDueThisMonth ?? 0))}
             </div>
           </div>
           <div>
             <div className="text-slate-500">Owed this mo</div>
-            <div className="font-bold text-slate-900 tabular-nums">
+            <div className="font-semibold text-slate-900 tabular-nums mt-0.5">
               {formatSGD(Number(result.totalOwedThisMonth ?? 0))}
             </div>
           </div>
           <div>
             <div className="text-slate-500">Debt-free</div>
-            <div className="font-bold text-slate-900">
+            <div className="font-semibold text-slate-900 mt-0.5">
               {typeof result.debtFreeDate === 'string'
                 ? formatDateSG(result.debtFreeDate)
                 : 'Debt-free'}
@@ -278,19 +303,23 @@ export default function GuardianResultCard({ item }: { item: GuardianToolExecuti
       : [];
 
     return (
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 uppercase tracking-wider">
-          <Search className="h-4 w-4 text-teal-600" />
-          Existing plans matching “{query}”
+      <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs space-y-1.5">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+          <Search className="h-3.5 w-3.5 text-teal-700" />
+          Plans at “{query}”
         </div>
         {count === 0 ? (
-          <div className="text-xs text-slate-600">No active BNPL plans found at {query}.</div>
+          <div className="text-xs text-slate-500">No active plans found.</div>
         ) : (
           <div className="space-y-1 text-xs text-slate-700">
             {plans.map((p, idx) => (
-              <div key={idx}>
-                <strong>{p.merchant}</strong> ({p.provider}) — {formatSGD(p.remainingBalance)}{' '}
-                remaining
+              <div key={idx} className="flex items-center justify-between">
+                <span>
+                  <strong>{p.merchant}</strong> · {p.provider}
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {formatSGD(p.remainingBalance)} left
+                </span>
               </div>
             ))}
           </div>
