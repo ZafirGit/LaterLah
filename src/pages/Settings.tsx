@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, Download, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Calendar, CheckSquare, Download, FileSpreadsheet, Save, Sparkles, Trash2 } from 'lucide-react';
 import { addDays, getRemainingSchedule, remainingCardAmounts } from '../../shared/calc';
 import { formatSGD } from '../../shared/format';
 import type { FinancialSnapshot } from '../../shared/types';
 import { api } from '../lib/api';
+import { createGoogleTasksReminders, exportToGoogleSheets } from '../lib/googleCalendar';
 
 function downloadFile(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -129,8 +130,10 @@ export default function Settings() {
   const [bnplMonthlyCap, setBnplMonthlyCap] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || '';
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -315,6 +318,53 @@ export default function Settings() {
             <Calendar className="h-4 w-4" />
             Download reminders (.ics)
           </button>
+          {googleClientId && (
+            <>
+              <button
+                type="button"
+                disabled={!snapshot || googleBusy}
+                onClick={async () => {
+                  if (!snapshot) return;
+                  setGoogleBusy(true);
+                  setError(null);
+                  try {
+                    const url = await exportToGoogleSheets(googleClientId, snapshot);
+                    setMessage('Exported to Google Sheets!');
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Google Sheets export failed');
+                  } finally {
+                    setGoogleBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Export to Google Sheets
+              </button>
+              <button
+                type="button"
+                disabled={!snapshot || googleBusy}
+                onClick={async () => {
+                  if (!snapshot) return;
+                  setGoogleBusy(true);
+                  setError(null);
+                  try {
+                    const count = await createGoogleTasksReminders(googleClientId, snapshot);
+                    setMessage(`Added ${count} payment reminders to Google Tasks.`);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Google Tasks export failed');
+                  } finally {
+                    setGoogleBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-50"
+              >
+                <CheckSquare className="h-4 w-4" />
+                Add reminders to Google Tasks
+              </button>
+            </>
+          )}
         </div>
       </div>
 

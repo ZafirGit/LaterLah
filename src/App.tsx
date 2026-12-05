@@ -86,7 +86,7 @@ export default function App() {
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>
-        <footer className="hidden md:block text-center py-4 text-xs text-slate-400 border-t border-slate-200/70">
+        <footer className="text-center py-4 pb-20 md:pb-4 text-xs text-slate-400 border-t border-slate-200/70">
           LaterLah shows numbers, not financial advice.
         </footer>
       </div>

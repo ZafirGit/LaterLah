@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CalendarClock,
+  CalendarPlus,
   CreditCard,
   Layers,
   ScanLine,
@@ -33,6 +34,7 @@ import {
 import { formatDateSG, formatMonthSG, formatSGD } from '../../shared/format';
 import type { FinancialSnapshot } from '../../shared/types';
 import { api } from '../lib/api';
+import { buildGoogleCalendarLink } from '../lib/googleCalendar';
 
 export default function Dashboard() {
   const [snapshot, setSnapshot] = useState<FinancialSnapshot | null>(null);
@@ -449,17 +451,32 @@ export default function Dashboard() {
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">{item.subtitle}</div>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="font-semibold text-slate-900 tabular-nums">
-                    {formatSGD(item.amount)}
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="text-right">
+                    <div className="font-semibold text-slate-900 tabular-nums">
+                      {formatSGD(item.amount)}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {item.daysUntil === 0
+                        ? 'Due today'
+                        : item.daysUntil === 1
+                          ? 'Tomorrow'
+                          : `In ${item.daysUntil} days · ${formatDateSG(item.dueDate)}`}
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-500">
-                    {item.daysUntil === 0
-                      ? 'Due today'
-                      : item.daysUntil === 1
-                        ? 'Tomorrow'
-                        : `In ${item.daysUntil} days · ${formatDateSG(item.dueDate)}`}
-                  </div>
+                  <a
+                    href={buildGoogleCalendarLink({
+                      title: `LaterLah Reminder: ${item.title} (${formatSGD(item.amount)})`,
+                      dueDate: item.dueDate,
+                      details: `${item.subtitle}. Due on ${formatDateSG(item.dueDate)}. Amount: ${formatSGD(item.amount)}.`,
+                    })}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Add reminder to Google Calendar (2 days before due)"
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200"
+                  >
+                    <CalendarPlus className="h-4 w-4" />
+                  </a>
                 </div>
               </div>
             ))}

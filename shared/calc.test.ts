@@ -17,7 +17,8 @@ import {
   waitUntilPlanEnds,
 } from './calc.js';
 import { formatDateSG, formatSGD } from './format.js';
-import type { BnplPlan, CardBill, UserProfile } from './types.js';
+import { executeGuardianTool } from './guardianTools.js';
+import type { BnplPlan, CardBill, FinancialSnapshot, UserProfile } from './types.js';
 
 function makePlan(overrides: Partial<BnplPlan> = {}): BnplPlan {
   return {
@@ -386,5 +387,55 @@ describe('demo data exact verification (Section 10)', () => {
       expect(bigBuy.newMonthly).toBe(175);
       expect(bigBuy.overCapBy).toBe(25);
     }
+  });
+
+  it('executes all 6 Checkout Guardian tools consistently against demo snapshot', () => {
+    const snapshot: FinancialSnapshot = {
+      profile: demoProfile,
+      plans: demoPlans,
+      bills: demoBills,
+      today,
+    };
+
+    const snapRes = executeGuardianTool('getFinancialSnapshot', {}, snapshot);
+    expect(snapRes.monthlyBnpl).toBe(115);
+    expect(snapRes.totalOwedThisMonth).toBe(799.2);
+
+    const simRes = executeGuardianTool(
+      'simulatePurchase',
+      { price: 99.9, method: 'bnpl', instalments: 3 },
+      snapshot
+    );
+    expect(simRes.newMonthly).toBe(148.3);
+
+    const cmpRes = executeGuardianTool(
+      'compareOptions',
+      {
+        price: 99.9,
+        options: [
+          { label: 'Pay in 3', instalments: 3 },
+          { label: 'Pay in 6', instalments: 6 },
+        ],
+      },
+      snapshot
+    );
+    expect((cmpRes.options as Array<{ instalmentAmount: number }>).map((o) => o.instalmentAmount)).toEqual([
+      33.3,
+      16.65,
+    ]);
+
+    const waitRes = executeGuardianTool('waitUntilPlanEnds', { price: 99.9, instalments: 3 }, snapshot);
+    expect(waitRes.monthlyAfterWaiting).toBe(108.3);
+
+    const clashRes = executeGuardianTool('checkPaydayClash', { firstDueDate: '2026-12-05' }, snapshot);
+    expect(clashRes.clash).toBe(true);
+    expect(clashRes.daysShort).toBe(20);
+
+    const merchantRes = executeGuardianTool(
+      'findExistingPlansAtMerchant',
+      { merchant: 'Uniqlo' },
+      snapshot
+    );
+    expect(merchantRes.count).toBe(1);
   });
 });
