@@ -7,6 +7,10 @@ import {
   ShieldCheck,
   Settings as SettingsIcon,
 } from 'lucide-react';
+import Dashboard from './pages/Dashboard';
+import Plans from './pages/Plans';
+import Cards from './pages/Cards';
+import Settings from './pages/Settings';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -25,9 +29,7 @@ function PlaceholderPage({ title, description }: { title: string; description: s
         <p className="mt-1 text-sm text-slate-600">{description}</p>
       </div>
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <p className="text-sm text-slate-500">
-          LaterLah is live on Cloud Run. Features are rolling out milestone by milestone.
-        </p>
+        <p className="text-sm text-slate-500">Rolling out in the next milestone.</p>
       </div>
     </div>
   );
@@ -88,15 +90,7 @@ export default function App() {
       <div className="flex-1 md:pl-64 flex flex-col min-h-screen">
         <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 md:px-8 md:py-8 pb-24 md:pb-10">
           <Routes>
-            <Route
-              path="/"
-              element={
-                <PlaceholderPage
-                  title="Dashboard"
-                  description="Your BNPL plans and credit card bills in one place."
-                />
-              }
-            />
+            <Route path="/" element={<Dashboard />} />
             <Route
               path="/add"
               element={
@@ -106,24 +100,8 @@ export default function App() {
                 />
               }
             />
-            <Route
-              path="/plans"
-              element={
-                <PlaceholderPage
-                  title="BNPL plans"
-                  description="Track all active instalment plans across providers."
-                />
-              }
-            />
-            <Route
-              path="/cards"
-              element={
-                <PlaceholderPage
-                  title="Credit cards"
-                  description="Keep on top of statement balances, minimums, and due dates."
-                />
-              }
-            />
+            <Route path="/plans" element={<Plans />} />
+            <Route path="/cards" element={<Cards />} />
             <Route
               path="/guardian"
               element={
@@ -133,15 +111,7 @@ export default function App() {
                 />
               }
             />
-            <Route
-              path="/settings"
-              element={
-                <PlaceholderPage
-                  title="Settings"
-                  description="Income, payday, BNPL cap, and exports."
-                />
-              }
-            />
+            <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>
         <footer className="hidden md:block text-center py-4 text-xs text-slate-400 border-t border-slate-200/70">

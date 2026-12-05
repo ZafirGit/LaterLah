@@ -1,0 +1,346 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Calendar, Download, Save, Sparkles, Trash2 } from 'lucide-react';
+import { addDays, getRemainingSchedule, remainingCardAmounts } from '../../shared/calc';
+import { formatSGD } from '../../shared/format';
+import type { FinancialSnapshot } from '../../shared/types';
+import { api } from '../lib/api';
+
+function downloadFile(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function escapeCsv(val: string | number | null | undefined): string {
+  const s = val === null || val === undefined ? '' : String(val);
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function buildCsv(snapshot: FinancialSnapshot): string {
+  const lines: string[] = [
+    'Type,ProviderOrIssuer,Name,Last4,TotalOrBalance,InstalmentOrMin,PaidCountOrAmount,NextOrDueDate,Status',
+  ];
+  for (const p of snapshot.plans) {
+    lines.push(
+      [
+        'BNPL',
+        p.provider,
+        p.merchant,
+        '',
+        p.totalAmount,
+        p.instalmentAmount,
+        `${p.instalmentsPaid}/${p.instalmentsTotal}`,
+        p.nextDueDate,
+        p.status,
+      ]
+        .map(escapeCsv)
+        .join(',')
+    );
+  }
+  for (const b of snapshot.bills) {
+    lines.push(
+      [
+        'CreditCard',
+        b.issuer,
+        b.cardName,
+        b.last4,
+        b.statementBalance,
+        b.minimumPayment,
+        b.amountPaid,
+        b.dueDate,
+        b.status,
+      ]
+        .map(escapeCsv)
+        .join(',')
+    );
+  }
+  return lines.join('\r\n');
+}
+
+function toIcsDate(isoDate: string): string {
+  return isoDate.replace(/-/g, '');
+}
+
+function buildIcs(snapshot: FinancialSnapshot): string {
+  const events: string[] = [];
+  const nowStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+
+  for (const plan of snapshot.plans) {
+    if (plan.status !== 'active') continue;
+    const schedule = getRemainingSchedule(plan);
+    for (const inst of schedule) {
+      const reminderDate = addDays(inst.date, -2);
+      const endDate = addDays(reminderDate, 1);
+      events.push(
+        [
+          'BEGIN:VEVENT',
+          `UID:laterlah-bnpl-${plan.id}-${inst.instalmentNumber}@laterlah.app`,
+          `DTSTAMP:${nowStamp}`,
+          `DTSTART;VALUE=DATE:${toIcsDate(reminderDate)}`,
+          `DTEND;VALUE=DATE:${toIcsDate(endDate)}`,
+          `SUMMARY:LaterLah Reminder: ${plan.provider} - ${plan.merchant} (${formatSGD(inst.amount)})`,
+          `DESCRIPTION:Instalment ${inst.instalmentNumber}/${plan.instalmentsTotal} due on ${inst.date}. Amount: ${formatSGD(inst.amount)}.`,
+          'END:VEVENT',
+        ].join('\r\n')
+      );
+    }
+  }
+
+  for (const bill of snapshot.bills) {
+    const rem = remainingCardAmounts(bill);
+    if (rem.full <= 0) continue;
+    const reminderDate = addDays(bill.dueDate, -2);
+    const endDate = addDays(reminderDate, 1);
+    events.push(
+      [
+        'BEGIN:VEVENT',
+        `UID:laterlah-card-${bill.id}@laterlah.app`,
+        `DTSTAMP:${nowStamp}`,
+        `DTSTART;VALUE=DATE:${toIcsDate(reminderDate)}`,
+        `DTEND;VALUE=DATE:${toIcsDate(endDate)}`,
+        `SUMMARY:LaterLah Reminder: ${bill.cardName} (****${bill.last4}) due ${formatSGD(rem.full)}`,
+        `DESCRIPTION:Statement balance remaining: ${formatSGD(rem.full)} (Min ${formatSGD(rem.minimum)}). Due on ${bill.dueDate}. Pay in full to avoid interest.`,
+        'END:VEVENT',
+      ].join('\r\n')
+    );
+  }
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//LaterLah//Payment Reminders//EN',
+    'CALSCALE:GREGORIAN',
+    ...events,
+    'END:VCALENDAR',
+  ].join('\r\n');
+}
+
+export default function Settings() {
+  const [snapshot, setSnapshot] = useState<FinancialSnapshot | null>(null);
+  const [monthlyIncome, setMonthlyIncome] = useState('');
+  const [paydayDay, setPaydayDay] = useState('');
+  const [bnplMonthlyCap, setBnplMonthlyCap] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const snap = await api.getSnapshot();
+      setSnapshot(snap);
+      setMonthlyIncome(snap.profile.monthlyIncome !== null ? String(snap.profile.monthlyIncome) : '');
+      setPaydayDay(snap.profile.paydayDay !== null ? String(snap.profile.paydayDay) : '');
+      setBnplMonthlyCap(
+        snap.profile.bnplMonthlyCap !== null ? String(snap.profile.bnplMonthlyCap) : ''
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load settings');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setMessage(null);
+    setError(null);
+    try {
+      await api.updateProfile({
+        monthlyIncome: monthlyIncome.trim() === '' ? null : Number(monthlyIncome),
+        paydayDay: paydayDay.trim() === '' ? null : Number(paydayDay),
+        bnplMonthlyCap: bnplMonthlyCap.trim() === '' ? null : Number(bnplMonthlyCap),
+      });
+      setMessage('Profile settings saved.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLoadDemo = async () => {
+    if (!window.confirm('Replace your current data with the LaterLah demo dataset?')) return;
+    setError(null);
+    setMessage(null);
+    try {
+      await api.loadDemoData();
+      setMessage('Demo data loaded.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load demo data');
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (!window.confirm('Delete ALL your LaterLah data permanently? This cannot be undone.')) {
+      return;
+    }
+    setError(null);
+    setMessage(null);
+    try {
+      await api.deleteAllData();
+      setMessage('All your data has been deleted.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete data');
+    }
+  };
+
+  if (loading) {
+    return <div className="h-48 rounded-2xl border border-slate-200 bg-white animate-pulse" />;
+  }
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Settings</h1>
+        <p className="text-sm text-slate-500">
+          Configure your payday, monthly income, BNPL cap, and export your data.
+        </p>
+      </div>
+
+      {message && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      <form
+        onSubmit={(e) => void handleSave(e)}
+        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4"
+      >
+        <h2 className="font-semibold text-slate-900">Budget &amp; payday</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              Monthly income (SGD)
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              value={monthlyIncome}
+              onChange={(e) => setMonthlyIncome(e.target.value)}
+              placeholder="3200"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              Payday (day 1–31)
+            </label>
+            <input
+              type="number"
+              min="1"
+              max="31"
+              value={paydayDay}
+              onChange={(e) => setPaydayDay(e.target.value)}
+              placeholder="25"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              Monthly BNPL cap (SGD)
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              value={bnplMonthlyCap}
+              onChange={(e) => setBnplMonthlyCap(e.target.value)}
+              placeholder="150"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+        <div className="pt-1">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? 'Saving...' : 'Save profile'}
+          </button>
+        </div>
+      </form>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+        <h2 className="font-semibold text-slate-900">Export &amp; reminders</h2>
+        <p className="text-xs text-slate-500">
+          Download a CSV of your plans and credit card bills, or an .ics calendar file with a
+          reminder 2 days before every upcoming due date.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() =>
+              snapshot && downloadFile('laterlah-export.csv', buildCsv(snapshot), 'text/csv;charset=utf-8')
+            }
+            disabled={!snapshot}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+          <button
+            onClick={() =>
+              snapshot &&
+              downloadFile('laterlah-reminders.ics', buildIcs(snapshot), 'text/calendar;charset=utf-8')
+            }
+            disabled={!snapshot}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Calendar className="h-4 w-4" />
+            Download reminders (.ics)
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+        <h2 className="font-semibold text-slate-900">Demo &amp; data control</h2>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => void handleLoadDemo()}
+            className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-100"
+          >
+            <Sparkles className="h-4 w-4" />
+            Reset to demo data
+          </button>
+          <button
+            onClick={() => void handleDeleteAll()}
+            className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete all my data
+          </button>
+        </div>
+        <p className="text-xs text-slate-400">
+          Your data is scoped to an anonymous browser ID stored in localStorage. Screenshots are
+          never saved.
+        </p>
+      </div>
+    </div>
+  );
+}
