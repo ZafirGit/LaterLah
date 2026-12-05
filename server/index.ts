@@ -5,6 +5,7 @@ import multer from 'multer';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  askGuardian,
   extractFromImage,
   GeminiConfigError,
   GeminiExtractionError,
@@ -235,6 +236,33 @@ app.post(
     }
     const result = await extractFromImage(req.file.buffer, req.file.mimetype);
     res.json(result);
+  })
+);
+
+// --- Checkout Guardian Text Mode (Function Calling) ---
+app.post(
+  '/api/ask',
+  requireUserId,
+  (req, res, next) => {
+    if (req.is('multipart/form-data')) {
+      upload.single('image')(req, res, next);
+      return;
+    }
+    next();
+  },
+  asyncHandler(async (req, res) => {
+    const rawQuestion = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    if (!rawQuestion) {
+      throw new ValidationError('Please enter a question for Checkout Guardian.');
+    }
+    const snapshot = await getSnapshot(req.userId!);
+    const response = await askGuardian({
+      question: rawQuestion,
+      snapshot,
+      imageBuffer: req.file?.buffer,
+      mimeType: req.file?.mimetype,
+    });
+    res.json(response);
   })
 );
 

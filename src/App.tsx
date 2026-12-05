@@ -11,6 +11,7 @@ import Dashboard from './pages/Dashboard';
 import AddStatement from './pages/AddStatement';
 import Plans from './pages/Plans';
 import Cards from './pages/Cards';
+import Guardian from './pages/Guardian';
 import Settings from './pages/Settings';
 
 const navItems = [
@@ -21,20 +22,6 @@ const navItems = [
   { to: '/guardian', label: 'Guardian', icon: ShieldCheck },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
-
-function PlaceholderPage({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        <p className="mt-1 text-sm text-slate-600">{description}</p>
-      </div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <p className="text-sm text-slate-500">Rolling out in the next milestone.</p>
-      </div>
-    </div>
-  );
-}
 
 export default function App() {
   return (
@@ -95,15 +82,7 @@ export default function App() {
             <Route path="/add" element={<AddStatement />} />
             <Route path="/plans" element={<Plans />} />
             <Route path="/cards" element={<Cards />} />
-            <Route
-              path="/guardian"
-              element={
-                <PlaceholderPage
-                  title="Checkout Guardian"
-                  description="Ask what happens if you buy an item before tapping checkout."
-                />
-              }
-            />
+            <Route path="/guardian" element={<Guardian />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>

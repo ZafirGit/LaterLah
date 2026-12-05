@@ -1,5 +1,10 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, type Content, type FunctionDeclaration, type Part } from '@google/genai';
 import { roundCents, todaySG } from '../shared/format.js';
+import {
+  executeGuardianTool,
+  GUARDIAN_FUNCTION_DECLARATIONS,
+  GUARDIAN_SYSTEM_INSTRUCTION,
+} from '../shared/guardianTools.js';
 import type {
   BnplFrequency,
   BnplProvider,
@@ -9,6 +14,9 @@ import type {
   ExtractedCheckoutPage,
   ExtractionKind,
   ExtractionResult,
+  FinancialSnapshot,
+  GuardianAskResponse,
+  GuardianToolExecution,
 } from '../shared/types.js';
 import { EXTRACTION_RESPONSE_SCHEMA } from './schemas.js';
 
@@ -272,5 +280,96 @@ export async function extractFromImage(
     cardStatement,
     checkoutPage,
     warnings,
+  };
+}
+
+export async function askGuardian(params: {
+  question: string;
+  snapshot: FinancialSnapshot;
+  imageBuffer?: Buffer;
+  mimeType?: string;
+}): Promise<GuardianAskResponse> {
+  const ai = new GoogleGenAI({ apiKey: getApiKey() });
+  const model = getExtractModel();
+
+  const userParts: Part[] = [
+    {
+      text: `Today is ${params.snapshot.today} (Asia/Singapore). User question: ${params.question}`,
+    },
+  ];
+  if (params.imageBuffer && params.mimeType) {
+    userParts.push({
+      inlineData: {
+        data: params.imageBuffer.toString('base64'),
+        mimeType: params.mimeType,
+      },
+    });
+  }
+
+  const contents: Content[] = [{ role: 'user', parts: userParts }];
+  const toolResults: GuardianToolExecution[] = [];
+  const declarations = GUARDIAN_FUNCTION_DECLARATIONS as unknown as FunctionDeclaration[];
+
+  let finalText = '';
+  try {
+    for (let turn = 0; turn < 5; turn++) {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: GUARDIAN_SYSTEM_INSTRUCTION,
+          tools: [{ functionDeclarations: declarations }],
+          temperature: 0.2,
+        },
+      });
+
+      const functionCalls = response.functionCalls;
+      if (functionCalls && functionCalls.length > 0) {
+        const modelContent = response.candidates?.[0]?.content;
+        if (modelContent) {
+          contents.push(modelContent);
+        }
+
+        const responseParts: Part[] = [];
+        for (const fc of functionCalls) {
+          const toolName = fc.name || 'unknown';
+          const toolArgs = (fc.args ?? {}) as Record<string, unknown>;
+          const result = executeGuardianTool(toolName, toolArgs, params.snapshot);
+          toolResults.push({ tool: toolName, args: toolArgs, result });
+          responseParts.push({
+            functionResponse: {
+              name: toolName,
+              id: fc.id,
+              response: { result },
+            },
+          });
+        }
+
+        contents.push({ role: 'user', parts: responseParts });
+        continue;
+      }
+
+      finalText = response.text?.trim() || '';
+      break;
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('Gemini askGuardian error:', msg);
+    if (msg.includes('API key') || msg.includes('401') || msg.includes('403')) {
+      throw new GeminiConfigError('Gemini API key was rejected – check GEMINI_API_KEY in .env');
+    }
+    if (msg.includes('not found') || msg.includes('404')) {
+      throw new GeminiConfigError(
+        `Gemini model "${model}" not found – check GEMINI_EXTRACT_MODEL in .env`
+      );
+    }
+    throw new GeminiExtractionError(
+      'Checkout Guardian had trouble answering that – please try again.'
+    );
+  }
+
+  return {
+    answer: finalText || 'Here are the numbers based on your saved LaterLah data.',
+    toolResults,
   };
 }
