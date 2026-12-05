@@ -131,8 +131,9 @@ export const api = {
     });
   },
 
-  mintLiveToken: () =>
+  mintLiveToken: (proactive = false) =>
     apiFetch<{ token: string; model: string; expireTime: string }>('/api/live-token', {
       method: 'POST',
+      body: JSON.stringify({ proactive }),
     }),
 };

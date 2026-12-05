@@ -9,6 +9,8 @@ import {
   extractFromImage,
   GeminiConfigError,
   GeminiExtractionError,
+  mintLiveToken,
+  RateLimitError,
 } from './gemini.js';
 import {
   createBill,
@@ -266,6 +268,17 @@ app.post(
   })
 );
 
+// --- Checkout Guardian Live Mode Ephemeral Token ---
+app.post(
+  '/api/live-token',
+  requireUserId,
+  asyncHandler(async (req, res) => {
+    const proactive = Boolean(req.body?.proactive);
+    const tokenInfo = await mintLiveToken(req.userId!, { proactive });
+    res.json(tokenInfo);
+  })
+);
+
 // Serve static frontend build in production
 const distDir = path.resolve(process.cwd(), 'dist');
 if (fs.existsSync(distDir)) {
@@ -291,7 +304,11 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(err.status).json({ error: err.message });
     return;
   }
-  if (err instanceof GeminiConfigError || err instanceof GeminiExtractionError) {
+  if (
+    err instanceof GeminiConfigError ||
+    err instanceof GeminiExtractionError ||
+    err instanceof RateLimitError
+  ) {
     res.status(err.status).json({ error: err.message });
     return;
   }

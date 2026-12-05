@@ -1,4 +1,11 @@
-import { GoogleGenAI, type Content, type FunctionDeclaration, type Part } from '@google/genai';
+import {
+  GoogleGenAI,
+  Modality,
+  type Content,
+  type FunctionDeclaration,
+  type LiveConnectConfig,
+  type Part,
+} from '@google/genai';
 import { roundCents, todaySG } from '../shared/format.js';
 import {
   executeGuardianTool,
@@ -372,4 +379,94 @@ export async function askGuardian(params: {
     answer: finalText || 'Here are the numbers based on your saved LaterLah data.',
     toolResults,
   };
+}
+
+// --- Ephemeral token minting for Gemini 4 Live (in-memory rate limit: 10/hr per user) ---
+
+const LIVE_TOKEN_WINDOW_MS = 60 * 60 * 1000;
+const LIVE_TOKEN_MAX_PER_HOUR = 10;
+const liveTokenHits = new Map<string, number[]>();
+
+export class RateLimitError extends Error {
+  status = 429;
+  constructor(message: string) {
+    super(message);
+    this.name = 'RateLimitError';
+  }
+}
+
+export async function mintLiveToken(
+  userId: string,
+  options?: { proactive?: boolean }
+): Promise<{ token: string; model: string; expireTime: string }> {
+  const now = Date.now();
+  const recent = (liveTokenHits.get(userId) ?? []).filter((ts) => now - ts < LIVE_TOKEN_WINDOW_MS);
+  if (recent.length >= LIVE_TOKEN_MAX_PER_HOUR) {
+    throw new RateLimitError(
+      'Too many Live sessions this hour (max 10/hour). You can keep using Text mode right away.'
+    );
+  }
+
+  const liveModel = getLiveModel();
+  // Ephemeral auth tokens are supported in v1alpha per @google/genai SDK
+  const ai = new GoogleGenAI({
+    apiKey: getApiKey(),
+    httpOptions: { apiVersion: 'v1alpha' },
+  });
+
+  const expireTime = new Date(now + 10 * 60 * 1000).toISOString(); // 10 min session lifetime
+  const newSessionExpireTime = new Date(now + 2 * 60 * 1000).toISOString(); // 2 min to connect
+  const declarations = GUARDIAN_FUNCTION_DECLARATIONS as unknown as FunctionDeclaration[];
+
+  const liveConfig: LiveConnectConfig = {
+    responseModalities: [Modality.AUDIO],
+    systemInstruction: {
+      parts: [{ text: GUARDIAN_SYSTEM_INSTRUCTION }],
+    },
+    tools: [{ functionDeclarations: declarations }],
+    inputAudioTranscription: {},
+    outputAudioTranscription: {},
+    ...(options?.proactive ? { proactivity: { proactiveAudio: true } } : {}),
+  };
+
+  try {
+    const authToken = await ai.authTokens.create({
+      config: {
+        uses: 1,
+        expireTime,
+        newSessionExpireTime,
+        liveConnectConstraints: {
+          model: liveModel,
+          config: liveConfig,
+        },
+      },
+    });
+
+    if (!authToken.name) {
+      throw new Error('Empty ephemeral token returned');
+    }
+
+    recent.push(now);
+    liveTokenHits.set(userId, recent);
+
+    return {
+      token: authToken.name,
+      model: liveModel,
+      expireTime,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('Gemini mintLiveToken error:', msg);
+    if (msg.includes('API key') || msg.includes('401') || msg.includes('403')) {
+      throw new GeminiConfigError('Gemini API key was rejected – check GEMINI_API_KEY in .env');
+    }
+    if (msg.includes('not found') || msg.includes('404')) {
+      throw new GeminiConfigError(
+        `Gemini Live model "${liveModel}" not found – check GEMINI_LIVE_MODEL in .env`
+      );
+    }
+    throw new GeminiExtractionError(
+      'Could not start a Gemini Live voice session right now – switched to Text mode.'
+    );
+  }
 }
