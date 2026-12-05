@@ -32,6 +32,7 @@ const args = [
   '--region',
   region,
   '--allow-unauthenticated',
+  '--quiet',
 ];
 
 if (projectId && !projectId.startsWith('<')) {
