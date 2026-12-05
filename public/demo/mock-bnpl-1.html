@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock BNPL Statement 1 — Atome Style (Generic Demo)</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f1f5f9; margin: 0; padding: 32px; color: #0f172a; }
+      .phone { max-width: 420px; margin: 0 auto; background: #fff; border-radius: 24px; box-shadow: 0 12px 32px rgba(15,23,42,.08); overflow: hidden; border: 1px solid #e2e8f0; }
+      .header { background: #18181b; color: #fff; padding: 24px; }
+      .badge { display: inline-block; background: #bef264; color: #18181b; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+      .content { padding: 24px; }
+      .card { border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+      .row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 14px; }
+      .muted { color: #64748b; }
+      .big { font-size: 26px; font-weight: 800; margin: 8px 0 2px; }
+      .pill { background: #dcfce7; color: #166534; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+    </style>
+  </head>
+  <body>
+    <div class="phone">
+      <div class="header">
+        <span class="badge">Atome · Demo Statement</span>
+        <div class="big">S$135.00</div>
+        <div style="font-size:13px;opacity:.8;">Active 3-Month Monthly Plan</div>
+      </div>
+      <div class="content">
+        <div class="card">
+          <div class="row">
+            <strong>CottonCo Orchard</strong>
+            <span class="pill">1 of 3 paid</span>
+          </div>
+          <div class="row"><span class="muted">Provider</span><span>Atome</span></div>
+          <div class="row"><span class="muted">Total Purchase</span><strong>S$135.00</strong></div>
+          <div class="row"><span class="muted">Monthly Instalment</span><strong>S$45.00 / month</strong></div>
+          <div class="row"><span class="muted">Next Due Date</span><strong id="due1"></strong></div>
+        </div>
+        <div style="font-size:12px;color:#64748b;text-align:center;">
+          Synthetic demo statement for LaterLah screenshot testing.
+        </div>
+      </div>
+    </div>
+    <script>
+      const d = new Date();
+      d.setDate(d.getDate() + 5);
+      document.getElementById('due1').textContent = d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+    </script>
+  </body>
+</html>

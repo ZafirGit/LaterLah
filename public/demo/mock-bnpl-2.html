@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock BNPL Statement 2 — Grab PayLater Style (Generic Demo)</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #ecfdf5; margin: 0; padding: 32px; color: #0f172a; }
+      .phone { max-width: 440px; margin: 0 auto; background: #fff; border-radius: 24px; box-shadow: 0 12px 32px rgba(6,95,70,.08); overflow: hidden; border: 1px solid #d1fae5; }
+      .header { background: #047857; color: #fff; padding: 24px; }
+      .content { padding: 20px; }
+      .plan { border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+      .top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px; }
+      .meta { font-size: 13px; color: #475569; line-height: 1.7; }
+    </style>
+  </head>
+  <body>
+    <div class="phone">
+      <div class="header">
+        <div style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.85;">Grab PayLater · Monthly Instalments</div>
+        <h2 style="margin:6px 0 0;">Active Plans (2)</h2>
+      </div>
+      <div class="content">
+        <div class="plan">
+          <div class="top">
+            <span>TechMart Singapore</span>
+            <span>S$60.00 / mo</span>
+          </div>
+          <div class="meta">
+            Total: <strong>S$360.00</strong> · Frequency: Monthly<br />
+            Progress: <strong>2 of 6 instalments paid</strong><br />
+            Next deduction: <strong id="dueA"></strong>
+          </div>
+        </div>
+        <div class="plan">
+          <div class="top">
+            <span>HomeLiving Studio</span>
+            <span>S$45.00 / mo</span>
+          </div>
+          <div class="meta">
+            Total: <strong>S$180.00</strong> · Frequency: Monthly<br />
+            Progress: <strong>1 of 4 instalments paid</strong><br />
+            Next deduction: <strong id="dueB"></strong>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#64748b;text-align:center;">
+          Synthetic demo screen with fictional merchants for LaterLah testing.
+        </div>
+      </div>
+    </div>
+    <script>
+      const fmt = (offset) => {
+        const d = new Date();
+        d.setDate(d.getDate() + offset);
+        return d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+      };
+      document.getElementById('dueA').textContent = fmt(8);
+      document.getElementById('dueB').textContent = fmt(14);
+    </script>
+  </body>
+</html>

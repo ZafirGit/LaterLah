@@ -8,6 +8,7 @@ import {
   Settings as SettingsIcon,
 } from 'lucide-react';
 import Dashboard from './pages/Dashboard';
+import AddStatement from './pages/AddStatement';
 import Plans from './pages/Plans';
 import Cards from './pages/Cards';
 import Settings from './pages/Settings';
@@ -91,15 +92,7 @@ export default function App() {
         <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 md:px-8 md:py-8 pb-24 md:pb-10">
           <Routes>
             <Route path="/" element={<Dashboard />} />
-            <Route
-              path="/add"
-              element={
-                <PlaceholderPage
-                  title="Add statement"
-                  description="Paste or upload a BNPL or credit card statement screenshot."
-                />
-              }
-            />
+            <Route path="/add" element={<AddStatement />} />
             <Route path="/plans" element={<Plans />} />
             <Route path="/cards" element={<Cards />} />
             <Route

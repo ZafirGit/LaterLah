@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock Credit Card e-Statement (Generic Demo)</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; margin: 0; padding: 32px; color: #0f172a; }
+      .sheet { max-width: 680px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 16px; padding: 32px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+      .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px; }
+      .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
+      .label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+      .val { font-size: 22px; font-weight: 800; margin-top: 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div class="top">
+        <div>
+          <div style="font-size:20px;font-weight:800;color:#0f766e;">MERLION BANK</div>
+          <div style="font-size:13px;color:#475569;margin-top:4px;">Credit Card Monthly Statement (Demo)</div>
+        </div>
+        <div style="text-align:right;font-size:13px;">
+          <div><strong>Everyday Rewards Card</strong></div>
+          <div style="color:#475569;">Card ending: •••• •••• •••• 8824</div>
+          <div style="color:#475569;">Statement Period: <strong id="stmtMonth"></strong></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="box">
+          <div class="label">Statement Balance</div>
+          <div class="val">S$842.60</div>
+        </div>
+        <div class="box">
+          <div class="label">Minimum Payment Due</div>
+          <div class="val">S$50.00</div>
+        </div>
+        <div class="box">
+          <div class="label">Payment Due Date</div>
+          <div class="val" id="dueDate"></div>
+        </div>
+        <div class="box">
+          <div class="label">Credit Limit</div>
+          <div class="val">S$6,000.00</div>
+        </div>
+      </div>
+
+      <p style="margin-top:24px;font-size:12px;color:#64748b;">
+        Notice: Synthetic bank e-statement created for LaterLah screenshot reader demonstration. No real account data.
+      </p>
+    </div>
+    <script>
+      const now = new Date();
+      const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      document.getElementById('stmtMonth').textContent = prev.toLocaleDateString('en-SG', { month: 'long', year: 'numeric' });
+      const due = new Date();
+      due.setDate(due.getDate() + 15);
+      document.getElementById('dueDate').textContent = due.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+    </script>
+  </body>
+</html>

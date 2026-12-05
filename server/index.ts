@@ -1,8 +1,14 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
+import multer from 'multer';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  extractFromImage,
+  GeminiConfigError,
+  GeminiExtractionError,
+} from './gemini.js';
 import {
   createBill,
   createPlan,
@@ -26,6 +32,19 @@ import {
 
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
+
+const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_IMAGE_MIME.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new ValidationError('Only PNG, JPEG, or WebP screenshots are supported.'));
+    }
+  },
+});
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -205,6 +224,20 @@ app.delete(
   })
 );
 
+// --- Gemini Screenshot Extraction ---
+app.post(
+  '/api/extract',
+  requireUserId,
+  upload.single('image'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) {
+      throw new ValidationError('Please attach a PNG, JPEG, or WebP screenshot (max 8 MB).');
+    }
+    const result = await extractFromImage(req.file.buffer, req.file.mimetype);
+    res.json(result);
+  })
+);
+
 // Serve static frontend build in production
 const distDir = path.resolve(process.cwd(), 'dist');
 if (fs.existsSync(distDir)) {
@@ -228,6 +261,18 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   }
   if (err instanceof NotFoundError) {
     res.status(err.status).json({ error: err.message });
+    return;
+  }
+  if (err instanceof GeminiConfigError || err instanceof GeminiExtractionError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      res.status(413).json({ error: 'Screenshot is too large (max 8 MB).' });
+      return;
+    }
+    res.status(400).json({ error: err.message });
     return;
   }
   const message = err instanceof Error ? err.message : 'Unexpected server error';
